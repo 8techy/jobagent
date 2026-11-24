@@ -1,0 +1,9 @@
+title = "jobagent gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Obvious dev/CI placeholder values"
+paths = ['''\.env\.example$''']
+regexes = ['''(dev|ci|test)-only-[a-z-]+-0+''', '''test-secret-x+''']
