@@ -1,0 +1,110 @@
+# Local and single-server deployment. `cp .env.example .env && docker compose up --build`
+name: jobagent
+
+x-api-env: &api-env
+  ENV: ${ENV:-dev}
+  DATABASE_URL: postgresql+psycopg://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB:-jobagent}
+  DATABASE_OWNER_URL: postgresql+psycopg://app_owner:${APP_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-jobagent}
+  REDIS_URL: redis://redis:6379/0
+  API_JWT_SECRET: ${API_JWT_SECRET}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  LLM_MODEL_STRONG: ${LLM_MODEL_STRONG:-claude-sonnet-5-5}
+  LLM_MODEL_FAST: ${LLM_MODEL_FAST:-claude-haiku-5-5}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-jobagent}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
+      APP_AUTH_PASSWORD: ${APP_AUTH_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/postgres/bootstrap.sql:/bootstrap/bootstrap.sql:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-jobagent}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    # Local SMTP sink: magic-link emails show up at http://localhost:8025 (DECISIONS D6).
+    image: axllent/mailpit:v1.21
+    ports: ["127.0.0.1:8025:8025"]
+
+  migrate:
+    build: ./apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: ./apps/api
+    environment: *api-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://localhost:8000/ready').status != 200)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build: ./apps/api
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info", "--concurrency", "2"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  beat:
+    build: ./apps/api
+    command: ["celery", "-A", "app.worker.celery_app", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    environment: *api-env
+    depends_on:
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      AUTH_TRUST_HOST: "true"
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+      AUTH_DATABASE_URL: postgres://app_auth:${APP_AUTH_PASSWORD}@db:5432/${POSTGRES_DB:-jobagent}
+      EMAIL_SERVER: ${EMAIL_SERVER:-smtp://mailpit:1025}
+      EMAIL_FROM: ${EMAIL_FROM:-jobagent <no-reply@jobagent.local>}
+      API_INTERNAL_URL: http://api:8000
+      API_JWT_SECRET: ${API_JWT_SECRET}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  mock-ats:
+    build: ./apps/mock-ats
+    ports: ["127.0.0.1:8100:8100"]
+
+volumes:
+  pgdata:

@@ -27,3 +27,4 @@ test-results/
 /data/
 *.log
 .DS_Store
+.claude/
