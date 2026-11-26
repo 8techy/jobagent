@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-25_
 
 ## Done
 
@@ -22,25 +22,33 @@ _Last updated: 2026-11-23_
 - CI: api (ruff, mypy strict, alembic up/down/up, pytest with REQUIRE_DB=1), web (shared-types
   drift, eslint, tsc, build), gitleaks, compose + Playwright e2e
 
-### Verified locally (Windows, no Docker)
-- `ruff check`, `ruff format --check`, `mypy` (strict): clean
-- `pytest`: 11 passed, 13 DB tests skipped (no Postgres on this machine)
-- `eslint`, `tsc --noEmit`, `next build`: clean
-- Dev server: `/` redirects unauthenticated users to `/login`; login, check-email, legal and
-  sms-consent pages render
+### Verified (2026-11-25, Windows + Docker Desktop)
+- `docker compose up --build -d`: all services up; api healthy, migrate exited 0, worker `ready`
+- API: ruff, ruff format, mypy (strict) clean; **pytest 24/24 passed against compose Postgres**
+  with `REQUIRE_DB=1` (RLS isolation, role escalation, migration down/up, model drift, auth)
+- Web: eslint, tsc, `next build` clean
+- **Playwright E2E 4/4 passed** (desktop + Pixel 7): two users sign up via magic link read from
+  Mailpit and each sees only their own empty 7-column dashboard; signed-out visitors go to /login
+
+**M0 acceptance criteria met.**
 
 ## In progress
-- Nothing. M0 is waiting on a run with Postgres (see below).
+- Nothing.
 
 ## Next
-1. Run the 13 DB tests + compose stack + Playwright E2E (needs Docker, or the first CI run).
-2. Fix whatever that surfaces, then start M1 (ingestion + kanban).
+1. First push to GitHub to confirm CI is green (not run yet; no remote configured).
+2. Start M1: ingestion (Simplify + Jobright), ATS detection, dedupe, kanban with drag-and-drop.
 
-## Known issues / unverified
-- **Not yet run against a real Postgres.** RLS, migration and sign-up tests are written but were
-  skipped locally because Docker/Postgres isn't installed on the dev machine.
-- `docker compose up` and the Playwright sign-up E2E have not been executed yet.
+## Known issues
+- On Windows, use `127.0.0.1` rather than `localhost` in host-side DB/Redis URLs: compose binds
+  ports to 127.0.0.1 and `localhost` tries IPv6 first, stalling every connection (~5-20 s).
 - Local dev venv is Python 3.14; images and CI use 3.12 (code avoids 3.13+ features).
+- CI workflow is written but has never run.
+
+## Fixed this session
+- Worker/beat crashed: kombu's redis transport imports `packaging` without declaring it; added
+  `celery[redis]` + `packaging` to API deps.
+- api/worker/beat/migrate now share one `jobagent-api:local` image so one build updates all four.
 
 ## Demo note (M0)
 A user can open the app, enter an email, click the magic link (from Mailpit locally), and land on

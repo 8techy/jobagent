@@ -13,7 +13,9 @@ dependencies = [
   "pydantic-settings>=2.6",
   "pyjwt>=2.10",
   "redis>=5.2",
-  "celery>=5.4",
+  "celery[redis]>=5.4",
+  # kombu's redis transport imports packaging without declaring it.
+  "packaging>=24",
 ]
 
 [project.optional-dependencies]

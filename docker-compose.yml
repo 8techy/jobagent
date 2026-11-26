@@ -48,6 +48,7 @@ services:
     ports: ["127.0.0.1:8025:8025"]
 
   migrate:
+    image: jobagent-api:local
     build: ./apps/api
     command: ["alembic", "upgrade", "head"]
     environment: *api-env
@@ -56,6 +57,7 @@ services:
     restart: "no"
 
   api:
+    image: jobagent-api:local
     build: ./apps/api
     environment: *api-env
     ports: ["127.0.0.1:8000:8000"]
@@ -69,6 +71,7 @@ services:
       retries: 20
 
   worker:
+    image: jobagent-api:local
     build: ./apps/api
     command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info", "--concurrency", "2"]
     environment: *api-env
@@ -77,6 +80,7 @@ services:
       redis: { condition: service_healthy }
 
   beat:
+    image: jobagent-api:local
     build: ./apps/api
     command: ["celery", "-A", "app.worker.celery_app", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
     environment: *api-env

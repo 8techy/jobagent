@@ -15,11 +15,11 @@ class Settings(BaseSettings):
     env: Literal["dev", "test", "prod"] = "dev"
 
     # Runtime role (app_user): subject to RLS. Used by the API and workers.
-    database_url: str = "postgresql+psycopg://app_user:app_user@localhost:5432/jobagent"
+    database_url: str = "postgresql+psycopg://app_user:app_user@127.0.0.1:5432/jobagent"
     # Owner role (app_owner): migrations and test fixtures only.
-    database_owner_url: str = "postgresql+psycopg://app_owner:app_owner@localhost:5432/jobagent"
+    database_owner_url: str = "postgresql+psycopg://app_owner:app_owner@127.0.0.1:5432/jobagent"
 
-    redis_url: str = "redis://localhost:6379/0"
+    redis_url: str = "redis://127.0.0.1:6379/0"
 
     # Shared with the web server, which mints short-lived API tokens.
     api_jwt_secret: SecretStr = Field(default=SecretStr(""))

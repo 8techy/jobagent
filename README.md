@@ -66,6 +66,9 @@ npx playwright install chromium
 make e2e
 ```
 
+On Windows, keep `127.0.0.1` (not `localhost`) in host-side DB/Redis URLs; see
+docs/PROGRESS.md known issues.
+
 Without a reachable Postgres, `make api-test` skips the DB tests. CI sets `REQUIRE_DB=1`, so there
 they fail instead.
 
