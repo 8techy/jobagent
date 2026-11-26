@@ -16,7 +16,15 @@ docker compose up --build -d
 - API docs: http://localhost:8000/docs
 - Mock ATS (test-only): http://localhost:8100
 
-Signing in for the first time creates your account and opens an empty dashboard.
+Signing in for the first time creates your account and opens an empty board.
+
+Jobs are ingested from the public Simplify and Jobright GitHub feeds every hour (at :07). To fill
+the catalog right away:
+
+```bash
+make ingest            # live feeds (about 5,000 open roles)
+make ingest-fixtures   # offline: saved sample feeds from apps/api/tests/fixtures
+```
 
 Google sign-in is optional. Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` in `.env` (redirect URI
 `<AUTH_URL>/api/auth/callback/google`).
@@ -41,7 +49,7 @@ python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activ
 make api-install
 make api-lint
 docker compose up -d db redis                      # Postgres + Redis for DB tests
-make migrate && make api-test-db
+make api-test-db                                   # uses the jobagent_test database
 
 # Web
 npm install
@@ -51,6 +59,14 @@ make openapi                                       # after changing API schemas
 # End-to-end (stack must be running)
 npx playwright install chromium
 make e2e
+```
+
+The DB tests truncate tables, so they refuse to run unless the database name ends in `_test`.
+Compose creates `jobagent_test` on a fresh volume. For a volume created before M1, run once:
+
+```bash
+docker compose exec db psql -U postgres -c "CREATE DATABASE jobagent_test"
+MSYS_NO_PATHCONV=1 docker compose exec db psql -U postgres -d jobagent_test   -v owner_pw=dev_owner_pw -v user_pw=dev_user_pw -v auth_pw=dev_auth_pw -f /bootstrap/bootstrap.sql
 ```
 
 
