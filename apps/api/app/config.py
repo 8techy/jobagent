@@ -32,6 +32,19 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sentry_dsn: SecretStr | None = None
 
+    # Job discovery feeds (spec section 5). "owner/repo@branch".
+    ingest_enabled: bool = True
+    simplify_feeds: list[str] = Field(
+        default_factory=lambda: ["SimplifyJobs/Summer2027-Internships@dev"]
+    )
+    jobright_repos: list[str] = Field(
+        default_factory=lambda: [
+            "jobright-ai/2026-Software-Engineer-Internship@master",
+            "jobright-ai/2026-Data-Analysis-Internship@master",
+        ]
+    )
+    ingest_user_agent: str = "jobagent-ingest/0.1 (self-hosted)"
+
     llm_model_strong: str = "claude-sonnet-5-5"
     llm_model_fast: str = "claude-haiku-5-5"
 

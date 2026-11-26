@@ -72,7 +72,7 @@ def clean_db(owner_engine: Any) -> Iterator[None]:
         with owner_engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE users, auth.users, auth.accounts, auth.sessions, "
+                    "TRUNCATE users, jobs, source_state, auth.users, auth.accounts, auth.sessions, "
                     "auth.verification_token CASCADE"
                 )
             )

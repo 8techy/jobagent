@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.auth import current_principal
 from app.config import get_settings
 from app.logging_setup import configure_logging, init_sentry, trace_id_var, user_id_var
-from app.routers import health, me
+from app.routers import board, health, jobs, me
 
 # Routes that may be called without a user token. Everything else must depend on
 # `current_principal` (enforced by tests/test_auth.py::test_every_route_requires_auth).
@@ -63,6 +63,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     authed = [Depends(current_principal)]
     app.include_router(me.router, dependencies=authed)
+    app.include_router(jobs.router, dependencies=authed)
+    app.include_router(board.router, dependencies=authed)
     return app
 
 
