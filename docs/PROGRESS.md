@@ -4,7 +4,7 @@ _Last updated: 2026-11-25_
 
 ## Done
 
-### M0 – Foundations (code complete; acceptance not yet verified, see Known issues)
+### M0 – Foundations (acceptance criteria met 2026-11-25)
 - Monorepo: npm workspaces (`apps/web`, `packages/shared`) + Python package `apps/api`
 - `docker-compose.yml`: db (pgvector pg16), redis, mailpit, migrate, api, worker, beat, web, mock-ats
 - DB roles bootstrap (`infra/postgres/bootstrap.sql`): app_owner / app_user / app_auth / app_definer
