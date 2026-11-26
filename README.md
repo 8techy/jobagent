@@ -1,11 +1,6 @@
-# jobagent
-
-A self-hostable, multi-user web app that finds internship and new-grad postings, tailors your resume
+Self-hostable, web app that finds internship postings, tailors your resume
 for each one, drafts short answers from facts you provided, and fills out applications in a sandboxed
-browser. It texts you whenever it needs input. **Nothing is ever submitted without your explicit
-approval for that specific application.**
-
-Status: **M0 (foundations)**. See [docs/PLAN.md](docs/PLAN.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+browser. It texts you whenever it needs input. 
 
 ## Quick start (Docker)
 
@@ -37,14 +32,6 @@ Google sign-in is optional. Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` in `.e
 | `packages/shared` | TypeScript types generated from the API's OpenAPI schema |
 | `infra/postgres` | Database role bootstrap (`bootstrap.sql`) |
 
-## Security model (short version)
-
-- Every tenant row has a `user_id` with **forced Postgres row-level security**. The API and workers
-  connect as `app_user`, which can't bypass or disable RLS. Every transaction sets
-  `app.current_user_id`, and if it isn't set, queries return nothing.
-- The browser never talks to the API with a long-lived token. The Next.js server mints a 5-minute
-  JWT for each signed-in request.
-- See [docs/DECISIONS.md](docs/DECISIONS.md) for the details.
 
 ## Development
 
@@ -66,11 +53,6 @@ npx playwright install chromium
 make e2e
 ```
 
-On Windows, keep `127.0.0.1` (not `localhost`) in host-side DB/Redis URLs; see
-docs/PROGRESS.md known issues.
-
-Without a reachable Postgres, `make api-test` skips the DB tests. CI sets `REQUIRE_DB=1`, so there
-they fail instead.
 
 ## Environment variables
 
