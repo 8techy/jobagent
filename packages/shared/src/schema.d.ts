@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Board */
+        get: operations["get_board_board_get"];
+        put?: never;
+        /** Add To Board */
+        post: operations["add_to_board_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move Card */
+        patch: operations["move_card_board__card_id__patch"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -13,6 +48,60 @@ export interface paths {
         };
         /** Health */
         get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Custom Job
+         * @description Paste-a-URL: add any job posting to the caller's Inbox.
+         */
+        post: operations["add_custom_job_jobs_custom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Facets */
+        get: operations["job_facets_jobs_facets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -76,6 +165,81 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddToBoardIn */
+        AddToBoardIn: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+        };
+        /** ApplicationSummary */
+        ApplicationSummary: {
+            /** Apply Url */
+            apply_url: string | null;
+            /** Awaiting Reason */
+            awaiting_reason: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "fetching_jd" | "tailoring" | "discovering_form" | "drafting_answers" | "awaiting_answers" | "filling_form" | "awaiting_human" | "awaiting_submit_approval" | "submitting" | "submitted" | "failed" | "cancelled";
+        };
+        /** BoardCardOut */
+        BoardCardOut: {
+            application: components["schemas"]["ApplicationSummary"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            job: components["schemas"]["JobOut"];
+            /** Score */
+            score: number | null;
+            /** Score Explanation */
+            score_explanation: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "inbox" | "prepare" | "needs_you" | "ready_to_submit" | "applied" | "interview" | "closed";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BoardOut */
+        BoardOut: {
+            /** Cards */
+            cards: components["schemas"]["BoardCardOut"][];
+        };
+        /** CustomJobIn */
+        CustomJobIn: {
+            /** Company */
+            company?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url: string;
+        };
+        /** FacetCount */
+        FacetCount: {
+            /** Count */
+            count: number;
+            /** Value */
+            value: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -90,6 +254,95 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** JobFacetsOut */
+        JobFacetsOut: {
+            /** Ats */
+            ats: components["schemas"]["FacetCount"][];
+            /** Categories */
+            categories: components["schemas"]["FacetCount"][];
+            /** Terms */
+            terms: components["schemas"]["FacetCount"][];
+        };
+        /** JobListItem */
+        JobListItem: {
+            /** Ats */
+            ats: string;
+            /** Category */
+            category: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /** Date Posted */
+            date_posted: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Locations */
+            locations: string[];
+            /**
+             * On Board
+             * @default false
+             */
+            on_board: boolean;
+            /** Sponsorship */
+            sponsorship: string | null;
+            /** Terms */
+            terms: string[];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Work Model */
+            work_model: string | null;
+        };
+        /** JobListOut */
+        JobListOut: {
+            /** Items */
+            items: components["schemas"]["JobListItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Ats */
+            ats: string;
+            /** Category */
+            category: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /** Date Posted */
+            date_posted: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Locations */
+            locations: string[];
+            /** Sponsorship */
+            sponsorship: string | null;
+            /** Terms */
+            terms: string[];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Work Model */
+            work_model: string | null;
+        };
         /** MeOut */
         MeOut: {
             /** Email */
@@ -102,6 +355,14 @@ export interface components {
             /** Name */
             name: string | null;
             settings: components["schemas"]["SettingsOut"];
+        };
+        /** MoveCardIn */
+        MoveCardIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "inbox" | "prepare" | "applied" | "interview" | "closed";
         };
         /** SettingsOut */
         SettingsOut: {
@@ -161,6 +422,94 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_board_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+        };
+    };
+    add_to_board_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToBoardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_card_board__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveCardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -177,6 +526,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    list_jobs_jobs_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                ats?: string | null;
+                location?: string | null;
+                term?: string | null;
+                category?: string | null;
+                include_closed?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_custom_job_jobs_custom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomJobIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_facets_jobs_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobFacetsOut"];
                 };
             };
         };

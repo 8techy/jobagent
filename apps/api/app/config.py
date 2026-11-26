@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, ValidationInfo, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_SIMPLIFY_FEEDS = ("SimplifyJobs/Summer2027-Internships@dev",)
+DEFAULT_JOBRIGHT_REPOS = (
+    "jobright-ai/2026-Software-Engineer-Internship@master",
+    "jobright-ai/2026-Data-Analysis-Internship@master",
+)
 
 
 class Settings(BaseSettings):
@@ -34,19 +40,31 @@ class Settings(BaseSettings):
 
     # Job discovery feeds (spec section 5). "owner/repo@branch".
     ingest_enabled: bool = True
-    simplify_feeds: list[str] = Field(
-        default_factory=lambda: ["SimplifyJobs/Summer2027-Internships@dev"]
+    # Comma-separated in the environment; empty means "use the default".
+    simplify_feeds: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: list(DEFAULT_SIMPLIFY_FEEDS)
     )
-    jobright_repos: list[str] = Field(
-        default_factory=lambda: [
-            "jobright-ai/2026-Software-Engineer-Internship@master",
-            "jobright-ai/2026-Data-Analysis-Internship@master",
-        ]
+    jobright_repos: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: list(DEFAULT_JOBRIGHT_REPOS)
     )
     ingest_user_agent: str = "jobagent-ingest/0.1 (self-hosted)"
 
     llm_model_strong: str = "claude-sonnet-5-5"
     llm_model_fast: str = "claude-haiku-5-5"
+
+    @field_validator("simplify_feeds", "jobright_repos", mode="before")
+    @classmethod
+    def _split_csv(cls, v: object, info: ValidationInfo) -> object:
+        if isinstance(v, str):
+            items = [x.strip() for x in v.split(",") if x.strip()]
+            if not items:
+                return list(
+                    DEFAULT_SIMPLIFY_FEEDS
+                    if info.field_name == "simplify_feeds"
+                    else DEFAULT_JOBRIGHT_REPOS
+                )
+            return items
+        return v
 
     @field_validator("api_jwt_secret")
     @classmethod

@@ -11,6 +11,9 @@ x-api-env: &api-env
   SENTRY_DSN: ${SENTRY_DSN:-}
   LLM_MODEL_STRONG: ${LLM_MODEL_STRONG:-claude-sonnet-5-5}
   LLM_MODEL_FAST: ${LLM_MODEL_FAST:-claude-haiku-5-5}
+  INGEST_ENABLED: ${INGEST_ENABLED:-true}
+  SIMPLIFY_FEEDS: ${SIMPLIFY_FEEDS:-}
+  JOBRIGHT_REPOS: ${JOBRIGHT_REPOS:-}
 
 services:
   db:

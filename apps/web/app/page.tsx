@@ -1,36 +1,20 @@
-import type { Me } from "@jobagent/shared";
-import { signOut } from "@/auth";
-import { KanbanBoard } from "@/components/kanban-board";
-import { Button } from "@/components/ui/button";
+import type { Board, Me } from "@jobagent/shared";
+import { AppHeader } from "@/components/app-header";
+import { BoardView } from "@/components/board-view";
+import { PasteUrlForm } from "@/components/paste-url-form";
 import { apiFetch } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  const me = await apiFetch<Me>("/me");
-
-  async function doSignOut() {
-    "use server";
-    await signOut({ redirectTo: "/login" });
-  }
+export default async function BoardPage() {
+  const [me, board] = await Promise.all([apiFetch<Me>("/me"), apiFetch<Board>("/board")]);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <span className="text-lg font-semibold">jobagent</span>
-        <div className="flex items-center gap-3 text-sm">
-          <span data-testid="user-email" className="text-muted-foreground">
-            {me.email}
-          </span>
-          <form action={doSignOut}>
-            <Button variant="outline" size="sm" type="submit">
-              Sign out
-            </Button>
-          </form>
-        </div>
-      </header>
-      <main className="flex-1 overflow-x-auto p-4">
-        <KanbanBoard cards={[]} />
+      <AppHeader email={me.email} active="board" />
+      <main className="flex-1 space-y-4 p-4">
+        <PasteUrlForm />
+        <BoardView initialCards={board.cards} />
       </main>
     </div>
   );

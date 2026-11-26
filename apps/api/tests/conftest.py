@@ -14,7 +14,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
 
 from app.config import get_settings
@@ -51,8 +51,21 @@ def auth_headers(user_email: str, **overrides: Any) -> dict[str, str]:
     return {"Authorization": f"Bearer {make_token(user_email, **overrides)}"}
 
 
+def _require_test_database() -> None:
+    """These tests TRUNCATE tables. Refuse to touch anything but a *_test database."""
+    for url in (get_settings().database_url, get_settings().database_owner_url):
+        name = make_url(url).database or ""
+        if not name.endswith("_test"):
+            pytest.exit(
+                f"Refusing to run DB tests against database {name!r}: the name must end in "
+                "'_test' (e.g. jobagent_test). See README > Development.",
+                returncode=2,
+            )
+
+
 @pytest.fixture(scope="session")
 def owner_engine() -> Iterator[Any]:
+    _require_test_database()
     engine = create_engine(get_settings().database_owner_url, connect_args={"connect_timeout": 3})
     try:
         with engine.connect() as conn:

@@ -60,3 +60,57 @@ One entry per non-obvious choice. Newest at the bottom.
 - `LLM_MODEL_STRONG=claude-sonnet-5-5`, `LLM_MODEL_FAST=claude-haiku-5-5` in `.env.example`.
   Both are overridable. Sonnet is the cost/quality default for tailoring; operators can switch to
   Opus.
+
+### D8 — Board column is stored on `user_jobs.status`
+- **Options:** derive the column from the latest application's state on read, or store it.
+- **Choice:** store it. Manual drags write it directly, and the orchestrator writes it on every
+  transition through `STATE_TO_COLUMN` (`app/apply/states.py`).
+- **Why:** there's one source of truth, filtering stays cheap, and Applied/Interview/Closed exist
+  without any application. Users can only drag into Inbox, Prepare, Applied, Interview and Closed.
+  Needs you and Ready to submit are agent-driven. Dragging out of Prepare cancels the active
+  application, and dragging into Prepare while one is active doesn't create a second one
+  (a partial unique index enforces this).
+
+### D9 — Global job tables are writable by the runtime role
+- **Options:** a separate ingest DB role, or `SECURITY DEFINER` functions for every write, or
+  grant `app_user` INSERT/UPDATE on `jobs`, `job_sources`, `source_state`, `job_descriptions`.
+- **Choice:** grant to `app_user` (no DELETE).
+- **Why:** these tables hold only public posting data, no user data, so RLS isn't needed there.
+  A new role would mean re-bootstrapping existing databases. Revisit if API code ever writes
+  global rows from user input beyond paste-a-URL.
+
+### D10 — De-duplication and closing rules
+- Dedupe key: `norm_company|norm_title|first_city` (spec section 5). Company names drop periods
+  and trailing legal suffixes (Inc, LLC, Technologies, …).
+- **Cross-source only:** a new listing joins an existing job only if that job has no row from the
+  same source. Simplify contains same-key rows that are different requisitions (e.g. several
+  Aptiv "Engineering Intern" roles in Kanata), so same-source rows stay separate.
+- `job_sources.authoritative`: Simplify closes listings when they disappear or flip to
+  `active=false`. Jobright README rows never close by disappearing. A job is open if any
+  authoritative source says so, or, if it has none, if any source does.
+- Best URL: a direct (non-Jobright) link wins. When an authoritative source joins a job first
+  seen in Jobright, its company/title/locations replace the Jobright ones.
+- First-seen inactive listings are skipped. A listing that reappears reopens its job.
+
+### D11 — Resolved Jobright links are stored as a job source
+- When a user prepares a Jobright-only job, the worker resolves the real ATS URL once. The result
+  is inserted as a non-authoritative `job_sources` row (`source="resolved"`), so the next
+  ingest's best-URL recompute keeps the direct link and later users skip the lookup. If
+  resolution fails, the application goes to `awaiting_human` (`manual_url`), shown in Needs you.
+
+### D12 — Tests run only against a `*_test` database
+- The suite truncates tables. `tests/conftest.py` exits if `DATABASE_URL`/`DATABASE_OWNER_URL`
+  don't point at a database whose name ends in `_test`. The compose init script creates
+  `<db>_test` next to the app database, and `make api-test-db` uses it.
+- Found the hard way: running the suite against the dev database wiped the ingested jobs.
+
+### D13 — Pasted (custom) jobs are hidden from Find jobs
+- A URL one user pastes creates an `is_custom` job that never appears in `/jobs` browse or
+  facets, since that would reveal what someone else is applying to. Two users pasting the same
+  URL share the job row but have separate cards. Pasting a URL already in the catalog reuses the
+  catalog job.
+
+### D14 — Feed lists configured as comma-separated env vars
+- `SIMPLIFY_FEEDS` / `JOBRIGHT_REPOS` take `owner/repo@branch,...`, and empty means the built-in
+  defaults. That's friendlier than JSON in `.env` and lets compose pass the variables through
+  unconditionally.

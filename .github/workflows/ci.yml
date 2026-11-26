@@ -20,7 +20,7 @@ jobs:
         image: pgvector/pgvector:pg16
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: jobagent
+          POSTGRES_DB: jobagent_test
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
@@ -28,8 +28,8 @@ jobs:
         image: redis:7-alpine
         ports: ["6379:6379"]
     env:
-      DATABASE_URL: postgresql+psycopg://app_user:ci_user@localhost:5432/jobagent
-      DATABASE_OWNER_URL: postgresql+psycopg://app_owner:ci_owner@localhost:5432/jobagent
+      DATABASE_URL: postgresql+psycopg://app_user:ci_user@localhost:5432/jobagent_test
+      DATABASE_OWNER_URL: postgresql+psycopg://app_owner:ci_owner@localhost:5432/jobagent_test
       REDIS_URL: redis://localhost:6379/0
       API_JWT_SECRET: ci-only-api-jwt-secret-000000000000000000
       REQUIRE_DB: "1"
@@ -48,7 +48,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: >-
-          psql -h localhost -U postgres -d jobagent -v ON_ERROR_STOP=1
+          psql -h localhost -U postgres -d jobagent_test -v ON_ERROR_STOP=1
           -v owner_pw=ci_owner -v user_pw=ci_user -v auth_pw=ci_auth
           -f ../../infra/postgres/bootstrap.sql
       - run: ruff check .
@@ -102,6 +102,8 @@ jobs:
           cache: npm
       - run: cp .env.example .env
       - run: docker compose up -d --build
+        env:
+          INGEST_ENABLED: "false"
       - name: Wait for web
         run: |
           for i in $(seq 60); do
@@ -109,6 +111,8 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: Seed jobs from saved fixtures (no network feeds in CI)
+        run: docker compose exec -T worker python -m app.ingest --fixtures tests/fixtures
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web

@@ -33,15 +33,15 @@ holds only its Dockerfile and README. (Logged in DECISIONS.md.)
 
 ---
 
-## M0 – Foundations
+## M0 – Foundations ✅
 
-- [ ] Monorepo root: `package.json` (npm workspaces), `Makefile`, `.editorconfig`, `.gitignore`,
+- [x] Monorepo root: `package.json` (npm workspaces), `Makefile`, `.editorconfig`, `.gitignore`,
       `.env.example`, `README.md`
-- [ ] `docker-compose.yml`: `db` (pgvector/pgvector:pg16), `redis`, `mailpit` (local SMTP sink for
+- [x] `docker-compose.yml`: `db` (pgvector/pgvector:pg16), `redis`, `mailpit` (local SMTP sink for
       magic links), `api`, `worker`, `beat`, `web`, `mock-ats`; healthchecks; `migrate` one-shot
-- [ ] `infra/postgres/init/01-roles.sql`: `app_owner` (owns tables, runs migrations) and `app_user`
+- [x] `infra/postgres/init/01-roles.sql`: `app_owner` (owns tables, runs migrations) and `app_user`
       (runtime role, no BYPASSRLS, not table owner); `vector` + `pgcrypto` extensions
-- [ ] API skeleton
+- [x] API skeleton
   - `apps/api/pyproject.toml` (ruff, mypy strict on `app/`, pytest config)
   - `apps/api/app/config.py` — pydantic-settings, every var documented in `.env.example`
   - `apps/api/app/db.py` — engines (owner/app), `tenant_session(user_id)` that does
@@ -52,14 +52,14 @@ holds only its Dockerfile and README. (Logged in DECISIONS.md.)
   - `apps/api/app/routers/health.py` (`/health`, `/ready`), `routers/me.py` (`GET/PATCH /me`)
   - `apps/api/app/logging.py` — structured JSON logs with `user_id`, `trace_id`; optional Sentry
   - `apps/api/app/main.py` — app factory, every non-health route requires auth
-- [ ] Alembic: `apps/api/alembic/` + `0001_foundations` (auth schema for Auth.js, `users`,
+- [x] Alembic: `apps/api/alembic/` + `0001_foundations` (auth schema for Auth.js, `users`,
       `user_settings`, RLS helper functions, policies, grants). Reversible (`downgrade` tested in CI)
-- [ ] RLS helper `app/rls.py`: `enable_rls(table)` used by every future migration so new tenant tables
+- [x] RLS helper `app/rls.py`: `enable_rls(table)` used by every future migration so new tenant tables
       can't forget a policy; test that every table with a `user_id` column has RLS forced
-- [ ] Worker: `apps/api/app/worker/celery_app.py`, `tenant_task` decorator that sets
+- [x] Worker: `apps/api/app/worker/celery_app.py`, `tenant_task` decorator that sets
       `app.current_user_id` per task, `ping` task, beat schedule placeholder
-- [ ] Mock ATS skeleton: `apps/mock-ats/` (FastAPI + Jinja), `/health`, index listing boards
-- [ ] Web
+- [x] Mock ATS skeleton: `apps/mock-ats/` (FastAPI + Jinja), `/health`, index listing boards
+- [x] Web
   - `apps/web` Next.js 15 + Tailwind + shadcn/ui primitives (`components/ui/*`)
   - Auth.js v5: Nodemailer (magic link) + Google (enabled only if env set), `@auth/pg-adapter`
     on the `auth` schema, JWT session strategy
@@ -67,9 +67,9 @@ holds only its Dockerfile and README. (Logged in DECISIONS.md.)
   - Pages: `/login`, `/login/check-email`, `/` (dashboard: empty kanban shell + `/me`),
     `/legal/terms`, `/legal/privacy`, `/sms-consent` (template stubs w/ counsel banner)
   - `middleware.ts` protecting everything except login/legal/static
-- [ ] `packages/shared`: `openapi.json` dump script (`apps/api/scripts/dump_openapi.py`), generated
+- [x] `packages/shared`: `openapi.json` dump script (`apps/api/scripts/dump_openapi.py`), generated
       `src/schema.d.ts` via `openapi-typescript`, CI check that it's up to date
-- [ ] Tests
+- [x] Tests
   - `apps/api/tests/test_rls.py` — two users; A cannot select/update/delete/insert B's rows via a
     tenant session; no session var → zero rows; app role can't disable RLS
   - `apps/api/tests/test_auth.py` — missing/forged/expired/wrong-aud tokens → 401; first call
@@ -78,27 +78,27 @@ holds only its Dockerfile and README. (Logged in DECISIONS.md.)
     forced RLS
   - `apps/web/e2e/signup.spec.ts` — Playwright against the compose stack: two users sign up via
     magic link (read from Mailpit API) and each sees an empty dashboard with their own email
-- [ ] CI `.github/workflows/ci.yml`: api (ruff, mypy, alembic up/down, pytest with pg+redis
+- [x] CI `.github/workflows/ci.yml`: api (ruff, mypy, alembic up/down, pytest with pg+redis
       services), web (eslint, tsc, build), shared types drift check, gitleaks secret scan,
       e2e (compose up + Playwright)
 
-## M1 – Ingestion and kanban
+## M1 – Ingestion and kanban ✅
 
-- [ ] Migration `0002_jobs`: global `jobs`, `job_descriptions`, `source_state`; tenant `user_jobs`,
+- [x] Migration `0002_jobs`: global `jobs`, `job_descriptions`, `source_state`; tenant `user_jobs`,
       `applications`, `application_events` (state enum per spec §4)
-- [ ] `app/ingest/ats.py` — hostname → ATS detection table (+ tests for every ATS in spec §5)
-- [ ] `app/ingest/normalize.py` — dedupe key (company suffix stripping, punctuation, first city)
-- [ ] `app/ingest/sources/simplify.py` — ETag/If-None-Match via `source_state`, `is_visible`
+- [x] `app/ingest/ats.py` — hostname → ATS detection table (+ tests for every ATS in spec §5)
+- [x] `app/ingest/normalize.py` — dedupe key (company suffix stripping, punctuation, first city)
+- [x] `app/ingest/sources/simplify.py` — ETag/If-None-Match via `source_state`, `is_visible`
       filter, skip first-seen inactive, mark disappeared/inactive closed; repo/branch configurable
-- [ ] `app/ingest/sources/jobright.py` — README table parser (`↳` rows, year inference),
+- [x] `app/ingest/sources/jobright.py` — README table parser (`↳` rows, year inference),
       `ats="jobright_redirect"`, never close on disappearance; repo list configurable
-- [ ] `app/ingest/resolve.py` — lazy Jobright → ATS URL resolution (follow redirects / apply link)
-- [ ] `app/ingest/pipeline.py` — upsert + cross-source dedupe (prefer direct ATS link); hourly beat
-- [ ] Custom URL add: `POST /jobs/custom`
-- [ ] API: `GET /jobs` (search, filters: ats, location, term, score), `GET/PATCH /user-jobs/{id}`
+- [x] `app/ingest/resolve.py` — lazy Jobright → ATS URL resolution (follow redirects / apply link)
+- [x] `app/ingest/pipeline.py` — upsert + cross-source dedupe (prefer direct ATS link); hourly beat
+- [x] Custom URL add: `POST /jobs/custom`
+- [x] API: `GET /jobs` (search, filters: ats, location, term, score), `GET/PATCH /user-jobs/{id}`
       (status changes; moving to Prepare enqueues orchestrator stub)
-- [ ] Web: kanban (`app/(app)/board`) with dnd-kit, 7 columns, filters/search bar, paste-a-URL dialog
-- [ ] Tests: fixtures `tests/fixtures/simplify_listings.json`, `jobright_readme.md`; dedupe test on
+- [x] Web: kanban (`app/(app)/board`) with dnd-kit, 7 columns, filters/search bar, paste-a-URL dialog
+- [x] Tests: fixtures `tests/fixtures/simplify_listings.json`, `jobright_readme.md`; dedupe test on
       real fixtures; ETag second-run < 3 s; live-ingest script `make ingest-live` reports > 1,000
 
 ## M2 – Profile and onboarding

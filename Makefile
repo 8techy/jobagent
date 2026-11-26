@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset-db api-install api-lint api-test api-test-db migrate web-install web-lint web-build openapi e2e
+.PHONY: help up down logs reset-db ingest ingest-fixtures api-install api-lint api-test api-test-db migrate web-install web-lint web-build openapi e2e
 
 PY ?= python
 API = apps/api
@@ -19,6 +19,12 @@ logs:  ## tail logs
 reset-db:  ## DESTROYS local data: drop the db volume and recreate
 	docker compose down -v
 
+ingest:  ## run a live ingest of all feeds now (stack must be up)
+	docker compose exec -T worker python -m app.ingest
+
+ingest-fixtures:  ## load the saved feed fixtures (offline; used by e2e/demo)
+	docker compose exec -T worker python -m app.ingest --fixtures tests/fixtures
+
 api-install:  ## install API deps into the active venv
 	cd $(API) && $(PY) -m pip install -e ".[dev]"
 
@@ -28,8 +34,11 @@ api-lint:  ## ruff + mypy
 api-test:  ## pytest (DB tests skip if Postgres isn't reachable)
 	cd $(API) && pytest -q
 
-api-test-db:  ## pytest against the compose db (start it with `docker compose up -d db redis`)
-	cd $(API) && REQUIRE_DB=1 pytest -q
+# Tests truncate tables, so they use the separate jobagent_test database (never your real data).
+TEST_DB_ENV = REQUIRE_DB=1  DATABASE_URL=postgresql+psycopg://app_user:dev_user_pw@127.0.0.1:5432/jobagent_test  DATABASE_OWNER_URL=postgresql+psycopg://app_owner:dev_owner_pw@127.0.0.1:5432/jobagent_test  REDIS_URL=redis://127.0.0.1:6379/1
+
+api-test-db:  ## pytest against the compose jobagent_test db (`docker compose up -d db redis`)
+	cd $(API) && $(TEST_DB_ENV) pytest -q
 
 migrate:  ## run migrations against DATABASE_OWNER_URL
 	cd $(API) && alembic upgrade head
